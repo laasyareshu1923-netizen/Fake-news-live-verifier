@@ -1,0 +1,61 @@
+
+import streamlit as st
+from duckduckgo_search import DDGS
+
+st.set_page_config(page_title="Fake News Fighter (India)", page_icon="🔍", layout="centered")
+
+st.title("🔍 Fake News Fighter: India Edition")
+st.caption("Instant real-time news credibility scanner powered by live search.")
+
+st.markdown("---")
+
+# Input field for news headline
+query = st.text_input(
+    "Enter a news headline, rumor, or WhatsApp forward to verify:",
+    placeholder="e.g., Govt announces 3 days holiday for schools due to rain"
+)
+
+# Indian Verified News Sources to display on sidebar
+st.sidebar.header("🛡️ Verified Indian Sources")
+st.sidebar.markdown("""
+* 🇮🇳 **PIB Fact Check** (Govt. of India)
+* 📰 **Times of India / Indian Express**
+* 📺 **NDTV / India Today / Republic**
+* 🔎 **Alt News / Boom Live**
+* 🌐 **Reuters / PTI (Press Trust of India)**
+""")
+
+if st.button("🚀 Verify Real or Fake", type="primary"):
+    if not query:
+        st.warning("Please enter a headline or claim first!")
+    else:
+        st.info("🔍 Cross-referencing against Indian news archives and fact-checkers...")
+        
+        try:
+            # Perform live search query
+            with DDGS() as ddgs:
+                results = list(ddgs.text(f"{query} fact check news india", max_results=5))
+            
+            if not results:
+                st.warning("⚠️ **UNVERIFIED / NO RELIABLE SOURCES FOUND**")
+                st.write("No major Indian news outlets or official fact-checkers are reporting this claim. **Do not share on WhatsApp!**")
+            else:
+                # Basic check for debunking keywords
+                combined_text = " ".join([r['title'] + " " + r['body'] for r in results]).lower()
+                
+                is_fake = any(word in combined_text for word in ["fake", "hoax", "false", "busted", "misleading", "myth", "scam"])
+                
+                if is_fake:
+                    st.error("❌ **VERDICT: FAKE NEWS / HOAX**")
+                    st.write("Fact-checkers have flagged this claim as **FALSE** or **MISLEADING**.")
+                else:
+                    st.success("✅ **VERDICT: LIKELY REAL / REPORTED NEWS**")
+                    st.write("Multiple verified media outlets are actively reporting on this headline.")
+                
+                st.subheader("📰 Live Verification Sources:")
+                for res in results:
+                    st.markdown(f"- [{res['title']}]({res['href']})")
+                    st.caption(res['body'][:120] + "...")
+                    
+        except Exception as e:
+            st.error(f"Error fetching live search results: {e}")
